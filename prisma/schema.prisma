@@ -1,0 +1,88 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Merchant {
+  id           String        @id @default(uuid())
+  name         String
+  category     String
+  location     String
+  email        String        @unique
+  createdAt    DateTime      @default(now())
+  customers    Customer[]
+  transactions Transaction[]
+  reviews      Review[]
+}
+
+model Customer {
+  id             String          @id @default(uuid())
+  merchantId     String
+  merchant       Merchant        @relation(fields: [merchantId], references: [id])
+  name           String?
+  email          String?
+  phone          String?
+  points         Int             @default(0)
+  createdAt      DateTime        @default(now())
+  loyaltyBalance LoyaltyBalance?
+  events         Event[]
+  reviews        Review[]
+  transactions   Transaction[]
+
+  @@unique([email, merchantId])
+  @@index([merchantId])
+}
+
+model Transaction {
+  id          String    @id @default(uuid())
+  merchantId  String
+  merchant    Merchant  @relation(fields: [merchantId], references: [id])
+  amount      Int
+  location    String
+  createdAt   DateTime  @default(now())
+  claimedAt   DateTime?
+  qrToken     String?
+  qrExpiresAt DateTime?
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  events      Event[]
+
+  @@index([merchantId])
+  @@index([customerId])
+}
+
+model Event {
+  id            String       @id @default(uuid())
+  type          String
+  transactionId String?
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+  customerId    String?
+  customer      Customer?    @relation(fields: [customerId], references: [id])
+  points        Int?
+  createdAt     DateTime     @default(now())
+}
+
+model LoyaltyBalance {
+  id         String   @id @default(uuid())
+  customerId String   @unique
+  customer   Customer @relation(fields: [customerId], references: [id])
+  points     Int      @default(0)
+  tier       String   @default("Bronze")
+  updatedAt  DateTime @updatedAt
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  merchantId String
+  merchant   Merchant @relation(fields: [merchantId], references: [id])
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([merchantId])
+}
